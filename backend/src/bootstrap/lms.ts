@@ -24,6 +24,7 @@ const PUBLIC_ACTIONS = [
 const AUTHENTICATED_ACTIONS = [
   'plugin::users-permissions.user.me',
   'plugin::users-permissions.auth.changePassword',
+  'api::admin.admin.me',
   'api::course.course.find',
   'api::course.course.findOne',
   'api::lesson.lesson.find',

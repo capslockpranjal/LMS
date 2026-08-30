@@ -10,6 +10,7 @@ import ErrorMessage from "@/components/ErrorMessage";
 import * as api from "@/lib/api";
 import { ApiClientError } from "@/lib/api";
 import type { Course } from "@/lib/types";
+import { entityRef } from "@/lib/strapi";
 
 function EditCourse() {
   const params = useParams();
@@ -60,8 +61,8 @@ function EditCourse() {
               await load();
             }}
           />
-          <LessonManager courseId={course.id} />
-          <QuizManager courseId={course.id} />
+          <LessonManager courseId={entityRef(course) || course.id} />
+          <QuizManager courseId={entityRef(course) || course.id} />
           <button
             type="button"
             onClick={handleDelete}

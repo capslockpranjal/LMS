@@ -43,16 +43,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setUser(getStoredUser());
-    setToken(getToken());
-    setLoading(false);
+    const token = getToken();
+    setToken(token);
+    if (!token) {
+      setUser(getStoredUser());
+      setLoading(false);
+      return;
+    }
+    api
+      .getMe()
+      .then((me) => {
+        saveAuth(token, me);
+        setUser(me);
+      })
+      .catch(() => {
+        setUser(getStoredUser());
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   const login = useCallback(async (identifier: string, password: string) => {
     const res = await api.login(identifier, password);
     saveAuth(res.jwt, res.user);
-    setUser(res.user);
     setToken(res.jwt);
+    try {
+      const me = await api.getMe();
+      saveAuth(res.jwt, me);
+      setUser(me);
+    } catch {
+      setUser(res.user);
+    }
     router.push("/");
   }, [router]);
 
@@ -60,8 +80,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (username: string, email: string, password: string) => {
       const res = await api.register(username, email, password);
       saveAuth(res.jwt, res.user);
-      setUser(res.user);
       setToken(res.jwt);
+      try {
+        const me = await api.getMe();
+        saveAuth(res.jwt, me);
+        setUser(me);
+      } catch {
+        // Register always creates Students when role is missing from JWT payload.
+        const fallback: User = {
+          ...res.user,
+          role: res.user.role ?? { id: 0, name: "Student" },
+        };
+        saveAuth(res.jwt, fallback);
+        setUser(fallback);
+      }
       router.push("/my-courses");
     },
     [router],

@@ -9,6 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import ErrorMessage from "@/components/ErrorMessage";
 import ProgressBar from "@/components/ProgressBar";
 import type { Course, Lesson, Quiz } from "@/lib/types";
+import { entityRef, sameEntity } from "@/lib/strapi";
 
 export default function CourseDetailPage() {
   const params = useParams();
@@ -40,11 +41,11 @@ export default function CourseDetailPage() {
       if (user) {
         try {
           const enrollments = await api.getMyEnrollments();
-          const match = enrollments.some((e) => e.course?.id === c.id);
+          const match = enrollments.some((e) => sameEntity(e.course, c));
           setEnrolled(match);
           if (match) {
             const prog = await api.getCourseProgress(courseId);
-            setProgress(prog.progress ?? 0);
+            setProgress(prog.progress ?? prog.progressPercent ?? 0);
           }
         } catch {
           // Not enrolled or not a student — ignore
@@ -117,7 +118,7 @@ export default function CourseDetailPage() {
             ) : (
               <ul className="divide-y rounded border dark:border-gray-700">
                 {lessons.map((lesson) => (
-                  <li key={lesson.id} className="flex items-center justify-between px-4 py-3">
+                  <li key={entityRef(lesson) || lesson.id} className="flex items-center justify-between px-4 py-3">
                     <span>
                       {lesson.title}
                       {lesson.completed && (
@@ -126,7 +127,7 @@ export default function CourseDetailPage() {
                     </span>
                     {enrolled && isStudent ? (
                       <Link
-                        href={`/courses/${courseId}/lessons/${lesson.id}`}
+                        href={`/courses/${courseId}/lessons/${entityRef(lesson)}`}
                         className="text-sm text-blue-600 hover:underline"
                       >
                         Open
@@ -147,11 +148,11 @@ export default function CourseDetailPage() {
             ) : (
               <ul className="divide-y rounded border dark:border-gray-700">
                 {quizzes.map((quiz) => (
-                  <li key={quiz.id} className="flex items-center justify-between px-4 py-3">
+                  <li key={entityRef(quiz) || quiz.id} className="flex items-center justify-between px-4 py-3">
                     <span>{quiz.title}</span>
                     {enrolled && isStudent ? (
                       <Link
-                        href={`/courses/${courseId}/quiz/${quiz.id}`}
+                        href={`/courses/${courseId}/quiz/${entityRef(quiz)}`}
                         className="text-sm text-blue-600 hover:underline"
                       >
                         Take quiz

@@ -26,9 +26,10 @@ const deniedTypes = [
 const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Plugin => ({
   'users-permissions': {
     config: {
-      jwtManagement: 'refresh',
-      sessions: {
-        httpOnly: true,
+      // Bearer tokens in localStorage — refresh/httpOnly mode breaks login (500) and expires in 10m.
+      jwtManagement: 'legacy-support',
+      jwt: {
+        expiresIn: '30d',
       },
     },
   },

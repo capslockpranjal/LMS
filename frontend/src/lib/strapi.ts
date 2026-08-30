@@ -1,6 +1,33 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-/** Normalize Strapi v4/v5 REST responses into plain objects with numeric id. */
+/** REST path / URL segment for a Strapi v5 entity (documentId preferred). */
+export function entityRef(entity: {
+  documentId?: string;
+  id?: number | string;
+} | null | undefined): string {
+  if (!entity) return "";
+  if (entity.documentId) return entity.documentId;
+  if (entity.id != null) return String(entity.id);
+  return "";
+}
+
+export function sameEntity(
+  a?: { documentId?: string; id?: number | string } | null,
+  b?: { documentId?: string; id?: number | string } | null,
+): boolean {
+  if (!a || !b) return false;
+  if (a.documentId && b.documentId) return a.documentId === b.documentId;
+  return a.id != null && b.id != null && String(a.id) === String(b.id);
+}
+
+/** Filter query for a relation keyed by course id or documentId. */
+export function courseRelationFilter(courseId: number | string): string {
+  const key = String(courseId);
+  if (/^\d+$/.test(key)) return `filters[course][id][$eq]=${key}`;
+  return `filters[course][documentId][$eq]=${encodeURIComponent(key)}`;
+}
+
+/** Normalize Strapi v4/v5 REST responses into plain objects. */
 export function unwrap<T = any>(payload: unknown): T {
   if (payload == null) return payload as T;
   if (Array.isArray(payload)) return payload.map(unwrap) as T;
@@ -18,13 +45,17 @@ export function unwrap<T = any>(payload: unknown): T {
       documentId?: string;
       attributes: Record<string, unknown>;
     };
-    const normalizedId =
+    const numericId =
       typeof id === "number"
         ? id
         : typeof id === "string" && /^\d+$/.test(id)
           ? Number(id)
-          : documentId;
-    return unwrap({ id: normalizedId, ...attributes }) as T;
+          : undefined;
+    return unwrap({
+      ...(numericId !== undefined ? { id: numericId } : id != null ? { id } : {}),
+      ...(documentId ? { documentId } : {}),
+      ...attributes,
+    }) as T;
   }
 
   const result: Record<string, unknown> = {};
@@ -32,6 +63,12 @@ export function unwrap<T = any>(payload: unknown): T {
     if (key === "meta") continue;
     result[key] = unwrap(value);
   }
+
+  // Blog schema uses `body`; UI historically expected `content`.
+  if (typeof result.body === "string" && result.content == null) {
+    result.content = result.body;
+  }
+
   return result as T;
 }
 

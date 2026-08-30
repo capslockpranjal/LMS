@@ -5,9 +5,10 @@ import * as api from "@/lib/api";
 import { ApiClientError } from "@/lib/api";
 import type { Lesson, Quiz } from "@/lib/types";
 import ErrorMessage from "./ErrorMessage";
+import { entityRef } from "@/lib/strapi";
 
 interface LessonManagerProps {
-  courseId: number;
+  courseId: number | string;
 }
 
 export default function LessonManager({ courseId }: LessonManagerProps) {
@@ -40,7 +41,7 @@ export default function LessonManager({ courseId }: LessonManagerProps) {
       await api.createLesson({
         title,
         content,
-        course: courseId,
+        course: courseId as unknown as number,
         order: lessons.length + 1,
       });
       setTitle("");
@@ -51,10 +52,10 @@ export default function LessonManager({ courseId }: LessonManagerProps) {
     }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (lesson: Lesson) => {
     if (!confirm("Delete this lesson?")) return;
     try {
-      await api.deleteLesson(id);
+      await api.deleteLesson(entityRef(lesson) || lesson.id);
       await load();
     } catch (e) {
       setError(e instanceof ApiClientError ? e.message : "Failed to delete");
@@ -70,11 +71,11 @@ export default function LessonManager({ courseId }: LessonManagerProps) {
       ) : (
         <ul className="divide-y rounded border dark:border-gray-700">
           {lessons.map((l) => (
-            <li key={l.id} className="flex items-center justify-between px-4 py-3">
+            <li key={entityRef(l) || l.id} className="flex items-center justify-between px-4 py-3">
               <span>{l.title}</span>
               <button
                 type="button"
-                onClick={() => handleDelete(l.id)}
+                onClick={() => handleDelete(l)}
                 className="text-sm text-red-600 hover:underline"
               >
                 Delete
@@ -111,7 +112,7 @@ export default function LessonManager({ courseId }: LessonManagerProps) {
 }
 
 interface QuizManagerProps {
-  courseId: number;
+  courseId: number | string;
 }
 
 export function QuizManager({ courseId }: QuizManagerProps) {
@@ -139,7 +140,7 @@ export function QuizManager({ courseId }: QuizManagerProps) {
     setError(null);
     try {
       const questions = JSON.parse(questionsJson) as Quiz["questions"];
-      await api.createQuiz({ title, questions, course: courseId });
+      await api.createQuiz({ title, questions, course: courseId as unknown as number });
       setTitle("");
       await load();
     } catch (e) {
@@ -147,10 +148,10 @@ export function QuizManager({ courseId }: QuizManagerProps) {
     }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (quiz: Quiz) => {
     if (!confirm("Delete this quiz?")) return;
     try {
-      await api.deleteQuiz(id);
+      await api.deleteQuiz(entityRef(quiz) || quiz.id);
       await load();
     } catch (e) {
       setError(e instanceof ApiClientError ? e.message : "Failed to delete");
@@ -163,11 +164,11 @@ export function QuizManager({ courseId }: QuizManagerProps) {
       <ErrorMessage message={error} />
       <ul className="divide-y rounded border dark:border-gray-700">
         {quizzes.map((q) => (
-          <li key={q.id} className="flex items-center justify-between px-4 py-3">
+          <li key={entityRef(q) || q.id} className="flex items-center justify-between px-4 py-3">
             <span>{q.title}</span>
             <button
               type="button"
-              onClick={() => handleDelete(q.id)}
+              onClick={() => handleDelete(q)}
               className="text-sm text-red-600 hover:underline"
             >
               Delete

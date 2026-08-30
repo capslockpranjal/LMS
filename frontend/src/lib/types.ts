@@ -16,7 +16,7 @@ export interface User {
   id: number;
   username: string;
   email: string;
-  role: Role;
+  role?: Role;
 }
 
 export interface AuthResponse {
@@ -26,6 +26,7 @@ export interface AuthResponse {
 
 export interface Course {
   id: number;
+  documentId?: string;
   title: string;
   description?: string;
   slug?: string;
@@ -37,10 +38,11 @@ export interface Course {
 
 export interface Lesson {
   id: number;
+  documentId?: string;
   title: string;
   content?: string;
   order?: number;
-  course?: number | Course;
+  course?: number | string | Course;
   completed?: boolean;
 }
 
@@ -51,9 +53,10 @@ export interface QuizQuestion {
 
 export interface Quiz {
   id: number;
+  documentId?: string;
   title: string;
   questions: QuizQuestion[];
-  course?: number | Course;
+  course?: number | string | Course;
   pastResult?: QuizResult | null;
 }
 
@@ -66,6 +69,7 @@ export interface QuizResult {
 
 export interface Enrollment {
   id: number;
+  documentId?: string;
   course: Course;
   progress?: number;
   enrolledAt?: string;
@@ -73,8 +77,10 @@ export interface Enrollment {
 
 export interface BlogPost {
   id: number;
+  documentId?: string;
   title: string;
-  slug: string;
+  slug?: string;
+  body?: string;
   content?: string;
   excerpt?: string;
   publishedAt?: string | null;

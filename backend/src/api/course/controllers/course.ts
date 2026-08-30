@@ -9,6 +9,21 @@ import {
   isCourseInstructor,
 } from '../../../utils/rbac';
 
+async function resolveCourseNumericId(
+  strapi: Core.Strapi,
+  key: string,
+): Promise<number | null> {
+  let course = await strapi.db.query('api::course.course').findOne({
+    where: { documentId: key },
+  });
+  if (!course && /^\d+$/.test(key)) {
+    course = await strapi.db.query('api::course.course').findOne({
+      where: { id: Number(key) },
+    });
+  }
+  return course ? (course.id as number) : null;
+}
+
 async function assertCourseWriteAccess(
   strapi: Core.Strapi,
   userId: number,
@@ -43,7 +58,8 @@ export default factories.createCoreController('api::course.course', ({ strapi })
     const user = ctx.state.user;
     if (!user) return ctx.unauthorized();
     const roleName = await getRoleName(strapi, user.id);
-    const courseId = Number(ctx.params.id);
+    const courseId = await resolveCourseNumericId(strapi, String(ctx.params.id ?? ''));
+    if (!courseId) return ctx.notFound('Course not found');
     if (!(await assertCourseWriteAccess(strapi, user.id, roleName, courseId))) return forbidden(ctx);
     return super.update(ctx);
   },
@@ -52,7 +68,8 @@ export default factories.createCoreController('api::course.course', ({ strapi })
     const user = ctx.state.user;
     if (!user) return ctx.unauthorized();
     const roleName = await getRoleName(strapi, user.id);
-    const courseId = Number(ctx.params.id);
+    const courseId = await resolveCourseNumericId(strapi, String(ctx.params.id ?? ''));
+    if (!courseId) return ctx.notFound('Course not found');
     if (!(await assertCourseWriteAccess(strapi, user.id, roleName, courseId))) return forbidden(ctx);
     return super.delete(ctx);
   },
@@ -61,9 +78,18 @@ export default factories.createCoreController('api::course.course', ({ strapi })
     const user = ctx.state.user;
     if (!user) return ctx.unauthorized();
 
-    const courseId = Number(ctx.params.id);
-    if (!courseId) return ctx.badRequest('Invalid course id');
+    const key = String(ctx.params.id ?? '');
+    let course = await strapi.db.query('api::course.course').findOne({
+      where: { documentId: key },
+    });
+    if (!course && /^\d+$/.test(key)) {
+      course = await strapi.db.query('api::course.course').findOne({
+        where: { id: Number(key) },
+      });
+    }
+    if (!course) return ctx.badRequest('Invalid course id');
 
+    const courseId = course.id as number;
     const roleName = await getRoleName(strapi, user.id);
 
     if (hasRole(roleName, ROLES.STUDENT)) {
@@ -99,6 +125,7 @@ export default factories.createCoreController('api::course.course', ({ strapi })
         totalLessons,
         completedLessons,
         progressPercent,
+        progress: progressPercent,
       },
     };
   },

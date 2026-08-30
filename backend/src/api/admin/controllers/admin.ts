@@ -1,8 +1,25 @@
-import type { Core } from '@strapi/strapi';
 import type { Context } from 'koa';
 import { ROLES, getRoleName, hasRole, forbidden } from '../../../utils/rbac';
 
 export default {
+  /** Authenticated profile with role (JWT /users/me omits role). */
+  async me(ctx: Context) {
+    const user = ctx.state.user;
+    if (!user) return ctx.unauthorized();
+
+    const full = await strapi.db.query('plugin::users-permissions.user').findOne({
+      where: { id: user.id },
+      populate: ['role'],
+    });
+    if (!full) return ctx.notFound('User not found');
+
+    const safe = { ...full } as Record<string, unknown>;
+    delete safe.password;
+    delete safe.resetPasswordToken;
+    delete safe.confirmationToken;
+    ctx.body = safe;
+  },
+
   async stats(ctx: Context) {
     const user = ctx.state.user;
     if (!user) return ctx.unauthorized();

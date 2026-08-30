@@ -8,6 +8,7 @@ import ProgressBar from "@/components/ProgressBar";
 import * as api from "@/lib/api";
 import { ApiClientError } from "@/lib/api";
 import type { Enrollment } from "@/lib/types";
+import { entityRef } from "@/lib/strapi";
 
 function MyCoursesContent() {
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
@@ -47,7 +48,7 @@ function MyCoursesContent() {
               className="rounded-lg border bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
             >
               <Link
-                href={`/courses/${course.id}`}
+                href={`/courses/${entityRef(course)}`}
                 className="text-lg font-semibold text-blue-700 hover:underline dark:text-blue-400"
               >
                 {course.title}

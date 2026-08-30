@@ -1,5 +1,10 @@
-import { getToken } from "./auth-storage";
-import { getErrorMessage, unwrap, unwrapList } from "./strapi";
+import { clearAuth, getToken } from "./auth-storage";
+import {
+  courseRelationFilter,
+  getErrorMessage,
+  unwrap,
+  unwrapList,
+} from "./strapi";
 import type {
   AdminStats,
   AuthResponse,
@@ -44,7 +49,7 @@ async function request<T>(
     res = await fetch(`${BASE}${path}`, { ...options, headers });
   } catch {
     throw new ApiClientError(
-      "Cannot reach API. Is Strapi running at " + BASE + "?",
+      `Cannot reach API. Is Strapi running at ${BASE}?`,
       0,
     );
   }
@@ -60,6 +65,10 @@ async function request<T>(
   }
 
   if (!res.ok) {
+    // Stale/expired JWT breaks even public-ish authenticated calls — drop it.
+    if (res.status === 401 && auth) {
+      clearAuth();
+    }
     throw new ApiClientError(getErrorMessage(body, res.statusText), res.status);
   }
 
@@ -82,16 +91,26 @@ export async function register(username: string, email: string, password: string
   }, false);
 }
 
+/** Profile with role (register/login JWT payload omits role). */
+export async function getMe() {
+  return request<User>("/api/lms/me");
+}
+
 // --- Courses ---
 
 export async function getCourses(params?: { mine?: boolean }) {
   const qs = params?.mine ? "filters[instructor][id][$eq]=me&" : "";
-  const raw = await request<unknown>(`/api/courses?${qs}populate=*`);
+  // Public browse must not send a stale Bearer token.
+  const raw = await request<unknown>(
+    `/api/courses?${qs}populate=*`,
+    {},
+    Boolean(params?.mine),
+  );
   return unwrapList<Course>(raw);
 }
 
 export async function getCourse(id: number | string) {
-  const raw = await request<unknown>(`/api/courses/${id}?populate=*`);
+  const raw = await request<unknown>(`/api/courses/${id}?populate=*`, {}, false);
   return unwrap<Course>(raw);
 }
 
@@ -117,16 +136,16 @@ export async function deleteCourse(id: number | string) {
 
 export async function getCourseProgress(courseId: number | string) {
   const raw = await request<unknown>(`/api/courses/${courseId}/progress`);
-  return unwrap<{ progress: number; completedLessons?: number[] }>(raw);
+  return unwrap<{ progress: number; progressPercent?: number; completedLessons?: number }>(raw);
 }
 
 // --- Lessons ---
 
 export async function getLessons(courseId?: number | string) {
   const filter = courseId
-    ? `filters[course][id][$eq]=${courseId}&sort=order:asc&`
+    ? `${courseRelationFilter(courseId)}&sort=order:asc&`
     : "";
-  const raw = await request<unknown>(`/api/lessons?${filter}populate=*`);
+  const raw = await request<unknown>(`/api/lessons?${filter}populate=*`, {}, false);
   return unwrapList<Lesson>(raw);
 }
 
@@ -158,8 +177,8 @@ export async function deleteLesson(id: number | string) {
 // --- Quizzes ---
 
 export async function getQuizzes(courseId?: number | string) {
-  const filter = courseId ? `filters[course][id][$eq]=${courseId}&` : "";
-  const raw = await request<unknown>(`/api/quizzes?${filter}populate=*`);
+  const filter = courseId ? `${courseRelationFilter(courseId)}&` : "";
+  const raw = await request<unknown>(`/api/quizzes?${filter}populate=*`, {}, false);
   return unwrapList<Quiz>(raw);
 }
 
@@ -232,28 +251,41 @@ export async function getBlogPosts(publishedOnly = true) {
 }
 
 export async function getBlogPost(slugOrId: string) {
-  const isNumeric = /^\d+$/.test(slugOrId);
-  const path = isNumeric
+  const looksLikeDocumentId = /^[a-z0-9]{20,}$/i.test(slugOrId);
+  const path = looksLikeDocumentId
     ? `/api/blog-posts/${slugOrId}?populate=*`
-    : `/api/blog-posts?filters[slug][$eq]=${encodeURIComponent(slugOrId)}&populate=*`;
+    : /^\d+$/.test(slugOrId)
+      ? `/api/blog-posts?filters[id][$eq]=${slugOrId}&populate=*`
+      : `/api/blog-posts?filters[slug][$eq]=${encodeURIComponent(slugOrId)}&populate=*`;
   const raw = await request<unknown>(path, {}, false);
-  if (isNumeric) return unwrap<BlogPost>(raw);
-  const list = unwrapList<BlogPost>(raw);
-  return list[0] ?? null;
+  if (looksLikeDocumentId) return unwrap<BlogPost>(raw);
+  return unwrapList<BlogPost>(raw)[0] ?? null;
 }
 
 export async function createBlogPost(data: Partial<BlogPost>) {
+  const payload = {
+    title: data.title,
+    body: data.body ?? data.content,
+    coverImageUrl: (data as { coverImageUrl?: string }).coverImageUrl,
+    publishedAt: data.publishedAt,
+  };
   const raw = await request<unknown>("/api/blog-posts", {
     method: "POST",
-    body: JSON.stringify({ data }),
+    body: JSON.stringify({ data: payload }),
   });
   return unwrap<BlogPost>(raw);
 }
 
 export async function updateBlogPost(id: number | string, data: Partial<BlogPost>) {
+  const payload = {
+    title: data.title,
+    body: data.body ?? data.content,
+    coverImageUrl: (data as { coverImageUrl?: string }).coverImageUrl,
+    publishedAt: data.publishedAt,
+  };
   const raw = await request<unknown>(`/api/blog-posts/${id}`, {
     method: "PUT",
-    body: JSON.stringify({ data }),
+    body: JSON.stringify({ data: payload }),
   });
   return unwrap<BlogPost>(raw);
 }

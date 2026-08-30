@@ -6,6 +6,7 @@ import * as api from "@/lib/api";
 import { ApiClientError } from "@/lib/api";
 import type { Course } from "@/lib/types";
 import ErrorMessage from "@/components/ErrorMessage";
+import { entityRef } from "@/lib/strapi";
 
 export default function CoursesPage() {
   const [courses, setCourses] = useState<Course[]>([]);
@@ -33,11 +34,11 @@ export default function CoursesPage() {
       <ul className="grid gap-4 sm:grid-cols-2">
         {courses.map((course) => (
           <li
-            key={course.id}
+            key={entityRef(course) || course.id}
             className="rounded-lg border bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
           >
             <Link
-              href={`/courses/${course.id}`}
+              href={`/courses/${entityRef(course)}`}
               className="text-lg font-semibold text-blue-700 hover:underline dark:text-blue-400"
             >
               {course.title}

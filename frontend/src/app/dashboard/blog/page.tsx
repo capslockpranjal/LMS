@@ -56,7 +56,7 @@ function BlogDashboard() {
     await load();
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: number | string) => {
     if (!confirm("Delete this post?")) return;
     try {
       await api.deleteBlogPost(id);
@@ -123,14 +123,14 @@ function BlogDashboard() {
                 Edit
               </button>
               <Link
-                href={`/blog/${post.slug || post.id}`}
+                href={`/blog/${post.slug || post.documentId || post.id}`}
                 className="text-sm text-gray-600 hover:underline"
               >
                 View
               </Link>
               <button
                 type="button"
-                onClick={() => handleDelete(post.id)}
+                onClick={() => handleDelete(post.documentId || post.id)}
                 className="text-sm text-red-600 hover:underline"
               >
                 Delete

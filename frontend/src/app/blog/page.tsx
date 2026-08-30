@@ -6,6 +6,7 @@ import * as api from "@/lib/api";
 import { ApiClientError } from "@/lib/api";
 import type { BlogPost } from "@/lib/types";
 import ErrorMessage from "@/components/ErrorMessage";
+import { entityRef } from "@/lib/strapi";
 
 export default function BlogListPage() {
   const [posts, setPosts] = useState<BlogPost[]>([]);
@@ -33,11 +34,11 @@ export default function BlogListPage() {
       <ul className="space-y-4">
         {posts.map((post) => (
           <li
-            key={post.id}
+            key={entityRef(post) || post.id}
             className="rounded-lg border bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
           >
             <Link
-              href={`/blog/${post.slug || post.id}`}
+              href={`/blog/${post.slug || entityRef(post)}`}
               className="text-lg font-semibold text-blue-700 hover:underline dark:text-blue-400"
             >
               {post.title}

@@ -11,15 +11,23 @@ export default factories.createCoreController(
       const roleName = await getRoleName(strapi, user.id);
       if (!hasRole(roleName, ROLES.STUDENT)) return forbidden(ctx);
 
-      const { lessonId } = ctx.request.body as { lessonId?: number };
-      if (!lessonId) return ctx.badRequest('lessonId is required');
+      const { lessonId } = ctx.request.body as { lessonId?: number | string };
+      if (lessonId == null || lessonId === '') return ctx.badRequest('lessonId is required');
 
-      const lesson = await strapi.db.query('api::lesson.lesson').findOne({
-        where: { id: lessonId },
+      const key = String(lessonId);
+      let lesson = await strapi.db.query('api::lesson.lesson').findOne({
+        where: { documentId: key },
         populate: ['course'],
       });
+      if (!lesson && /^\d+$/.test(key)) {
+        lesson = await strapi.db.query('api::lesson.lesson').findOne({
+          where: { id: Number(key) },
+          populate: ['course'],
+        });
+      }
       if (!lesson) return ctx.notFound('Lesson not found');
 
+      const numericLessonId = lesson.id as number;
       const courseId = (lesson.course as { id?: number } | null)?.id;
       if (!courseId) return ctx.badRequest('Lesson is not linked to a course');
 
@@ -27,7 +35,7 @@ export default factories.createCoreController(
       if (!enrolled) return forbidden(ctx);
 
       const existing = await strapi.db.query('api::lesson-progress.lesson-progress').findOne({
-        where: { student: user.id, lesson: lessonId },
+        where: { student: user.id, lesson: numericLessonId },
       });
 
       let progress;
@@ -40,7 +48,7 @@ export default factories.createCoreController(
         progress = await strapi.db.query('api::lesson-progress.lesson-progress').create({
           data: {
             student: user.id,
-            lesson: lessonId,
+            lesson: numericLessonId,
             course: courseId,
             completed: true,
             completedAt: new Date(),

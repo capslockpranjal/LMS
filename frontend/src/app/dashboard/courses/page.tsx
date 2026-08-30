@@ -8,6 +8,7 @@ import * as api from "@/lib/api";
 import { ApiClientError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import type { Course } from "@/lib/types";
+import { entityRef } from "@/lib/strapi";
 
 function CoursesList() {
   const { isInstructor, isContentManager, isAdmin } = useAuth();
@@ -42,10 +43,10 @@ function CoursesList() {
       {loading && <p className="text-gray-500">Loading…</p>}
       <ul className="divide-y rounded border dark:border-gray-700">
         {courses.map((c) => (
-          <li key={c.id} className="flex items-center justify-between px-4 py-3">
+          <li key={entityRef(c) || c.id} className="flex items-center justify-between px-4 py-3">
             <span>{c.title}</span>
             <Link
-              href={`/dashboard/courses/${c.id}/edit`}
+              href={`/dashboard/courses/${entityRef(c)}/edit`}
               className="text-sm text-blue-600 hover:underline"
             >
               Edit

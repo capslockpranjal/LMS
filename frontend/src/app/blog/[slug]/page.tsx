@@ -39,7 +39,7 @@ export default function BlogPostPage() {
         <>
           <h1 className="text-3xl font-bold">{post.title}</h1>
           <div className="prose dark:prose-invert max-w-none whitespace-pre-wrap">
-            {post.content}
+            {post.content || post.body}
           </div>
         </>
       )}
