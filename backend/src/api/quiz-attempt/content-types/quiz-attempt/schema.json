@@ -1,0 +1,39 @@
+{
+  "kind": "collectionType",
+  "collectionName": "quiz_attempts",
+  "info": {
+    "singularName": "quiz-attempt",
+    "pluralName": "quiz-attempts",
+    "displayName": "Quiz Attempt",
+    "description": "Student quiz submission"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "student": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.user"
+    },
+    "quiz": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::quiz.quiz"
+    },
+    "answers": {
+      "type": "json"
+    },
+    "score": {
+      "type": "integer",
+      "min": 0,
+      "max": 100
+    },
+    "totalQuestions": {
+      "type": "integer"
+    },
+    "correctCount": {
+      "type": "integer"
+    }
+  }
+}
